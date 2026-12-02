@@ -1,0 +1,31 @@
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+crash.log
+*.tfplan
+*.tfvars
+!*.tfvars.example
+backend.hcl
+override.tf
+override.tf.json
+*_override.tf
+
+# Secrets / local env
+.env
+.envrc
+*.pem
+*.key
+
+# Oracle wallets / credentials
+wallet/
+wallets/
+Wallet_*
+cwallet.sso
+ewallet.p12
+*.sso
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store

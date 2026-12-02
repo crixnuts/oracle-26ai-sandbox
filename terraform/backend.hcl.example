@@ -1,0 +1,8 @@
+# Copy to backend.hcl (gitignored) and fill in.
+# `bucket` is the output of `terraform -chdir=bootstrap output -raw bucket`.
+bucket       = "REPLACE_WITH_BOOTSTRAP_OUTPUT"
+key          = "oracle-sandbox/terraform.tfstate"
+region       = "us-east-1"
+profile      = "default"
+encrypt      = true
+use_lockfile = true

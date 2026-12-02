@@ -1,0 +1,46 @@
+#!/bin/bash
+# First-boot bootstrap: install Docker, fetch the DB password from SSM,
+# pull Oracle's image and start it. Log: /var/log/oracle-bootstrap.log
+set -euxo pipefail
+exec > >(tee -a /var/log/oracle-bootstrap.log) 2>&1
+
+dnf install -y docker
+systemctl enable --now docker   # enabled => Docker returns after stop/start
+
+# Persistent DB files live on the (encrypted) root volume, which survives
+# stop/start. The container runs as uid/gid 54321 (oracle).
+mkdir -p /opt/oracle/oradata
+chown 54321:54321 /opt/oracle/oradata
+
+# IMDSv2
+TOKEN=$(curl -sS -X PUT http://169.254.169.254/latest/api/token \
+  -H 'X-aws-ec2-metadata-token-ttl-seconds: 120')
+REGION=$(curl -sS -H "X-aws-ec2-metadata-token: $TOKEN" \
+  http://169.254.169.254/latest/meta-data/placement/region)
+
+# IAM credentials can take a moment to propagate; retry.
+ORACLE_PWD=""
+for i in $(seq 1 20); do
+  if ORACLE_PWD=$(aws ssm get-parameter --region "$REGION" \
+      --name "${password_param}" --with-decryption \
+      --query Parameter.Value --output text); then
+    break
+  fi
+  sleep 10
+done
+[ -n "$ORACLE_PWD" ] || { echo "could not read DB password from SSM"; exit 1; }
+
+# Pulled at deploy time from Oracle; nothing is redistributed by this repo.
+docker pull "${oracle_image}"
+
+# Bound to loopback only: reachable via SSM port forwarding, never directly.
+docker run -d \
+  --name oracle-free \
+  --restart unless-stopped \
+  -p 127.0.0.1:1521:1521 \
+  -e ORACLE_PWD="$ORACLE_PWD" \
+  -v /opt/oracle/oradata:/opt/oracle/oradata \
+  "${oracle_image}"
+
+unset ORACLE_PWD
+echo "Container started. First DB creation takes several minutes: docker logs -f oracle-free"

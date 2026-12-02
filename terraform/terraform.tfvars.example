@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+aws_profile  = "default"
+aws_region   = "us-east-1"
+budget_email = "you@example.com"
+
+# create_vpc       = false
+# budget_limit_usd = 8
+# oracle_image     = "container-registry.oracle.com/database/free:latest"
