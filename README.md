@@ -29,28 +29,43 @@ Prereqs: Terraform >= 1.10, AWS CLI v2 with a configured profile,
 and a SQL client (e.g. [SQLcl](https://www.oracle.com/database/sqldeveloper/technologies/sqlcl/)).
 
 ```bash
-# 1. State bucket (once)
-cp bootstrap/terraform.tfvars.example bootstrap/terraform.tfvars   # edit
-terraform -chdir=bootstrap init && terraform -chdir=bootstrap apply
+# 0. Credentials check
+aws configure list-profiles                 # find your profile name
+export AWS_PROFILE=<your-profile>
+export AWS_REGION=<your-region>
+aws sso login --profile $AWS_PROFILE        # only if you use SSO
+aws sts get-caller-identity                 # confirms the right account
 
-# 2. Configure main stack
-cp terraform/backend.hcl.example terraform/backend.hcl             # paste bucket name
-cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # edit
+# 1. Bootstrap (state bucket)
+cd <repo>
+# bootstrap/terraform.tfvars already copied; set its profile/region/prefix values
+terraform -chdir=bootstrap init
+terraform -chdir=bootstrap plan
+terraform -chdir=bootstrap apply
+terraform -chdir=bootstrap output           # note the bucket name
 
-# 3. Deploy (init with backend.hcl + apply)
-make up
+# 2. Main config files
+cp terraform/backend.hcl.example terraform/backend.hcl
+cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+# edit backend.hcl: paste the bucket name
+# edit terraform.tfvars: aws_profile, aws_region, budget_email
 
-# 4. Connect (leave running)
-make connect
+# 3. Init and plan
+terraform -chdir=terraform init -backend-config=backend.hcl
+terraform -chdir=terraform plan             # confirm: no NAT gateway or VPC endpoints
 
-# 5. Open another terminal
-make password
-sql system@localhost:1521/FREEPDB1     # password: make password
+# 4. Create the instance
+make up                                     # allow about 10 minutes
+make status
 
-# 6. Stop when done (stops compute billing)
-make stop
+# 5. Connect (two terminals)
+make connect                                # terminal 1: leave running
+make password                               # terminal 2: prints the DB password
+sql system@localhost:1521/FREEPDB1          # terminal 2: paste the password
+
+# 6. When done
+make stop                                   # later: make start
 ```
-
 First boot pulls a ~2 GB image and creates the database: allow ~10 minutes.
 See [docs/setup.md](docs/setup.md) for details.
 
