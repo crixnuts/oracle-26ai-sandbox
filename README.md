@@ -1,6 +1,6 @@
-# Oracle AI Database 26ai Free playground on AWS
+# Oracle AI Database 26ai Free sandbox on AWS
 
-A small, cheap, Terraform-managed sandbox for learning Oracle AI Database 26ai Free
+A small, cheap, Terraform-managed instance for learning Oracle AI Database 26ai Free
 (vector search, JSON duality views, new SQL features). Personal learning project;
 not production-grade.
 
