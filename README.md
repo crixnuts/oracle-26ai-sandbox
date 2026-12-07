@@ -40,11 +40,14 @@ cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # edit
 # 3. Deploy (init with backend.hcl + apply)
 make up
 
-# 4. Connect (leave running), then in another terminal:
+# 4. Connect (leave running)
 make connect
+
+# 5. Open another terminal
+make password
 sql system@localhost:1521/FREEPDB1     # password: make password
 
-# 5. Stop when done (stops compute billing)
+# 6. Stop when done (stops compute billing)
 make stop
 ```
 

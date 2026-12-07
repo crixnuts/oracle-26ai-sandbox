@@ -18,6 +18,13 @@ data "aws_subnets" "default" {
     name   = "default-for-az"
     values = ["true"]
   }
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.ids) > 0
+      error_message = "The default VPC has no default subnets (they may have been deleted). Set create_vpc = true."
+    }
+  }
 }
 
 data "aws_availability_zones" "available" {
